@@ -26,12 +26,13 @@ DAYS_BACK = 3  # giorni recenti da riepilogare (copre ritardi di pubblicazione)
 UA = {"User-Agent": "feed-territorio/0.1 (open data, CC BY 4.0)"}
 
 sess = requests.Session()
-sess.mount("https://", HTTPAdapter(max_retries=Retry(total=5, backoff_factor=20,
+sess.mount("https://", HTTPAdapter(max_retries=Retry(total=3, backoff_factor=5,
                                                       status_forcelist=[500, 502, 503, 504])))
 
 
 def api(action, **params):
-    r = sess.get(f"{BASE}/api/3/action/{action}?{urlencode(params)}", headers=UA, timeout=120)
+    print("GET", action, params.get("resource_id", ""), params.get("offset", ""), flush=True)
+    r = sess.get(f"{BASE}/api/3/action/{action}?{urlencode(params)}", headers=UA, timeout=(15, 60))
     r.raise_for_status()
     j = r.json()
     if not j.get("success"):
