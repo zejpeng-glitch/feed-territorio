@@ -13,6 +13,8 @@ import sys
 from datetime import datetime, timezone
 
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 SOURCE_ID = "mit_gare"
 CSV_URL = "https://dati.mit.gov.it/scp/v_od_bandi.csv"
@@ -69,8 +71,11 @@ def sb_post(table, rows, upsert_on=None):
 
 def fetch_current():
     """Scarica il CSV in streaming e restituisce {item_key: data} per Salerno."""
-    with requests.get(CSV_URL, stream=True, timeout=(30, 300),
-                      headers={"User-Agent": "feed-territorio/0.1 (open data, CC-BY-4.0)"}) as r:
+    sess = requests.Session()
+    retry = Retry(total=5, backoff_factor=30, status_forcelist=[500, 502, 503, 504], allowed_methods=["GET"])
+    sess.mount("https://", HTTPAdapter(max_retries=retry))
+    with sess.get(CSV_URL, stream=True, timeout=(30, 300),
+                  headers={"User-Agent": "feed-territorio/0.1 (open data, CC-BY-4.0)"}) as r:
         r.raise_for_status()
         lines = (ln.decode("utf-8", errors="replace") for ln in r.iter_lines())
         first = next(lines)
